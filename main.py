@@ -457,6 +457,19 @@ def main(max_frames=None):
     jump = JumpState()
     particles = []
 
+    # Swatches for the T demonstration panel: the same grass patch magnified
+    # 3x with one texel per pixel (nearest) and with interpolation (bilinear).
+    _crop = np.ascontiguousarray(mats["grass"].texture[32:80, 32:80])
+    _zoom = 3
+    _near_img = np.repeat(np.repeat(_crop, _zoom, axis=0), _zoom, axis=1)
+    near_swatch = pygame.image.frombuffer(
+        _near_img.tobytes(), (_near_img.shape[1], _near_img.shape[0]), "RGB")
+    _small = pygame.image.frombuffer(
+        np.ascontiguousarray(_crop).tobytes(), (_crop.shape[1], _crop.shape[0]),
+        "RGB")
+    bilinear_swatch = pygame.transform.smoothscale(_small,
+                                                   near_swatch.get_size())
+
     view_mode = int(os.environ.get("MAIN_VIEW", "2"))
     projection = os.environ.get("MAIN_PROJECTION", "perspective")
     worm_yaw = 0.0
@@ -492,6 +505,10 @@ def main(max_frames=None):
     hud_cache = {}
     splash_msg = None
     splash_until = 0.0
+    filter_toast = None
+    filter_toast_until = 0.0
+    filter_demo_until = (time.time() + 1e9
+                         if os.environ.get("MAIN_FILTER_DEMO") == "1" else 0.0)
     while running:
         dt = min(clock.tick(120) / 1000.0, 0.1)
         frames += 1
@@ -543,6 +560,10 @@ def main(max_frames=None):
                     mats["grass"].filter_mode = mode
                     mats["lawn"].filter_mode = mode
                     mats["stone"].filter_mode = mode
+                    filter_toast = (f"Texture filter: {mode.upper()}  "
+                                    "(textured surfaces: floor, walls, lawn)")
+                    filter_toast_until = time.time() + 2.0
+                    filter_demo_until = time.time() + 6.0
             elif event.type == pygame.MOUSEWHEEL:
                 zoom = min(1.8, max(0.55, zoom * math.exp(-event.y * 0.1)))
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -744,6 +765,32 @@ def main(max_frames=None):
             sht = font.render(splash_msg, True, (255, 140, 90))
             screen.blit(sht, (window_w // 2 - sht.get_width() // 2, 112))
 
+        # T feedback: a toast with the active sampler and, for a few seconds,
+        # a magnified nearest/bilinear comparison of the same stone patch.
+        if time.time() < filter_toast_until and filter_toast:
+            fht = small_font.render(filter_toast, True, (170, 240, 190))
+            screen.blit(fht, (window_w // 2 - fht.get_width() // 2, 138))
+        if time.time() < filter_demo_until:
+            sw = near_swatch.get_width()
+            panel_w, panel_h = sw * 2 + 58, sw + 74
+            px = 20
+            py = window_h - panel_h - 96
+            panel = pygame.Surface((panel_w, panel_h), pygame.SRCALPHA)
+            pygame.draw.rect(panel, (10, 20, 30, 228), panel.get_rect(),
+                             border_radius=10)
+            pygame.draw.rect(panel, (120, 220, 150, 150), panel.get_rect(), 1,
+                             border_radius=10)
+            screen.blit(panel, (px, py))
+            screen.blit(tiny_font.render(
+                "T  texture sampler - same grass patch, 3x zoom",
+                True, (200, 232, 210)), (px + 12, py + 7))
+            screen.blit(near_swatch, (px + 12, py + 30))
+            screen.blit(bilinear_swatch, (px + 12 + sw + 34, py + 30))
+            screen.blit(tiny_font.render("NEAREST", True, (255, 205, 110)),
+                        (px + 12, py + 34 + sw))
+            screen.blit(tiny_font.render("BILINEAR", True, (150, 240, 170)),
+                        (px + 12 + sw + 34, py + 34 + sw))
+
         # ---- Bottom control bar (two compact lines, resize friendly) ----
         bar_h = 44
         screen.blit(hud["bottom"], (0, window_h - bar_h))
@@ -777,6 +824,7 @@ def main(max_frames=None):
 
 if __name__ == "__main__":
     main()
+
 
 
 

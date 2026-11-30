@@ -403,10 +403,15 @@ def main():
     doc.add_paragraph(
         "Evaluation: the same 3D patch and camera differ only in the sampler, "
         "and the 2D magnification pair (screenshots 13/14) isolates the "
-        "filtering itself. Cost is four texel reads instead of one per fragment "
-        "(measured in the same benchmark scene). Limitation: filtering is "
-        "per-fragment with no mipmaps, so distant, minified textures still "
-        "alias; bilinear smoothing is not antialiasing of polygon edges.")
+        "filtering itself. At native 1:1 resolution with the 192/128 textures "
+        "the in-world difference is subtle, so pressing T also shows a "
+        "magnified nearest/bilinear comparison of the same grass patch for six "
+        "seconds (screenshot 20) and the HUD reports the active sampler. Cost "
+        "is four texel reads instead of one per fragment, which is measurable "
+        "(about 45 ms vs 26 ms per follow-camera frame at 1280x800). "
+        "Limitation: filtering is per-fragment with no mipmaps, so distant, "
+        "minified textures still alias; bilinear smoothing is not antialiasing "
+        "of polygon edges.")
 
     # ---------------------------------------------------------------- 8
     doc.add_heading("8. Testing, performance, limitations and contributions",

@@ -20,6 +20,7 @@ framebuffer size (and the scene facts that matter), and written to
   16  F3 depth-buffer debug view
   17  wide window resize test
   18  narrow window resize test
+  20  in-game nearest/bilinear sampler comparison panel (T)
 
 Run from the project root with the project interpreter:
     .venv/Scripts/python.exe make_screenshots.py
@@ -372,6 +373,15 @@ def main():
             "clipped (Sutherland-Hodgman) before projection",
             "no giant inverted polygons, no smearing"))
 
+    # --- Extension 2 in-game comparison panel (T) -----------------------
+    hud_shot("20_filter_compare.png",
+             _caption_line(
+                 "Extension 2 in the game: T switches nearest <-> bilinear",
+                 "panel shows the same grass patch at 3x zoom with both "
+                 "samplers for 6 s after the key press",
+                 "HUD debug line also reports FILTER BILINEAR"),
+             {"MAIN_VIEW": 2, "MAIN_FILTER_DEMO": 1, "MAIN_BILINEAR": 1})
+
     # --- Window resize test ---------------------------------------------
     hud_shot("17_resize_wide.png",
              _caption_line("Resize test: 1280x800 window (16:10)",
@@ -390,6 +400,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 
